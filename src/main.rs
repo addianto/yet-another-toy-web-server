@@ -4,6 +4,7 @@ use std::time::Duration;
 fn main() {
     example_1();
     example_2();
+    example_2_two_threads();
 }
 
 fn example_1() {
@@ -33,4 +34,23 @@ fn example_2() {
     });
 
     handle.join().unwrap();
+}
+
+
+fn example_2_two_threads() {
+    let message = String::from("Hello, Rust");
+
+    let first_thread_handle = thread::spawn(move || {
+        println!("First thread: {}", message);
+    });
+
+    // Another compile error!
+    // The ownership of the data (i.e., `message`) has been transferred to the closure in the first thread and cannot be moved again.
+    // Imagine the data has been taken by the first thread. So the second thread is unable to get the data because it has been consumed.
+    let second_thread_handle = thread::spawn(move || {
+        println!("Second thread: {}", message);
+    });
+
+    first_thread_handle.join().unwrap();
+    second_thread_handle.join().unwrap();
 }
