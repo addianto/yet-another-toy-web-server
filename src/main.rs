@@ -1,11 +1,12 @@
 use std::thread;
-use std::sync::Arc;
+use std::sync::{Arc,mpsc};
 use std::time::Duration;
 
 fn main() {
     example_1();
     example_2();
     example_2_two_threads();
+    example_3();
 }
 
 fn example_1() {
@@ -74,4 +75,16 @@ fn example_2_two_threads() {
 
     first_thread_handle.join().unwrap();
     second_thread_handle.join().unwrap();
+}
+
+fn example_3() {
+    let (tx, rx) = mpsc::channel();
+
+    thread::spawn(move || {
+        let val = String::from("Hello 123");
+        tx.send(val).unwrap();
+    });
+
+    let received = rx.recv().unwrap();
+    println!("Got: {}", received);
 }
