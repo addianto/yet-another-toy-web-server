@@ -1,4 +1,5 @@
 use std::thread;
+use std::sync::Arc;
 use std::time::Duration;
 
 fn main() {
@@ -38,17 +39,37 @@ fn example_2() {
 
 
 fn example_2_two_threads() {
-    let message = String::from("Hello, Rust");
+    // `message` is an Arc that points to a String buffer containing "Hello, Rust"
 
+    // The visualisation can be imagined as follows:
+    // | stack frame |               | heap |
+    // |-------------|               |------|
+    // | message     | - - - - - ->  | Arc -> (1, "Hello, Rust")
+    let message = Arc::new(String::from("Hello, Rust"));
+
+    // The visualisation:
+    // | stack frame |               | heap |
+    // |-------------|               |------|
+    // | message     | - - - - - ->  | Arc -> (2, "Hello, Rust")
+    //                                 ^
+    // | first_message | - - - - - - - |
+    let first_message = Arc::clone(&message);
     let first_thread_handle = thread::spawn(move || {
-        println!("First thread: {}", message);
+        println!("First thread: {}", first_message);
     });
 
-    // Another compile error!
-    // The ownership of the data (i.e., `message`) has been transferred to the closure in the first thread and cannot be moved again.
-    // Imagine the data has been taken by the first thread. So the second thread is unable to get the data because it has been consumed.
+
+    // The visualisation:
+    // | stack frame |               | heap |
+    // |-------------|               |------|
+    // | message     | - - - - - ->  | Arc -> (3, "Hello, Rust") // assuming the first thread hasn't finished yet
+    //                                 ^
+    // | first_message | - - - - - - - |
+    //                                 ^
+    // | second_message | - - - - - -  |
+    let second_message = message.clone(); // Same as Arc::clone.
     let second_thread_handle = thread::spawn(move || {
-        println!("Second thread: {}", message);
+        println!("Second thread: {}", second_message);
     });
 
     first_thread_handle.join().unwrap();
